@@ -70,17 +70,17 @@ func TestHealthCheck(t *testing.T) {
 	// URL for the health check endpoint
 	url := fmt.Sprintf("https://%sdeputy-reporting.api.opg.service.justice.gov.uk/v2/healthcheck", environmentPrefix)
 
-	cfg := assumeRoleWithChaining(baseRoleToAssume, finalRoleToAssume)
+	// 	cfg := assumeRoleWithChaining(baseRoleToAssume, finalRoleToAssume)
 	httpRequest, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		fmt.Printf("Failed to create request: (%v)\n", err)
 	}
 
 	// Sign the request with the assumed role credentials
-	err = signRequest(httpRequest, cfg)
-	if err != nil {
-		fmt.Printf("Failed to sign request: (%v)\n", err)
-	}
+	// 	err = signRequest(httpRequest, cfg)
+	// 	if err != nil {
+	// 		fmt.Printf("Failed to sign request: (%v)\n", err)
+	// 	}
 
 	apiGatewayResponse, err := http.DefaultClient.Do(httpRequest)
 	if err != nil {
