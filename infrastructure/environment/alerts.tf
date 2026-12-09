@@ -32,7 +32,7 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_4xx_errors" {
   metric_name               = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].name
   namespace                 = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].namespace
   comparison_operator       = "GreaterThanOrEqualToThreshold"
-  datapoints_to_alarm       = 1
+  datapoints_to_alarm       = 40
   evaluation_periods        = 1
   period                    = 60
   threshold                 = local.threshold_alert_std
@@ -113,9 +113,9 @@ resource "aws_cloudwatch_metric_alarm" "s3_error" {
   statistic           = "Sum"
   metric_name         = aws_cloudwatch_log_metric_filter.s3_error.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  datapoints_to_alarm = 1
-  evaluation_periods  = 1
-  threshold           = local.threshold_alert_std
+  datapoints_to_alarm = 4
+  evaluation_periods  = 5
+  threshold           = local.threshold_alert_4xx
   period              = 60
   namespace           = aws_cloudwatch_log_metric_filter.s3_error.metric_transformation[0].namespace
   alarm_actions       = [data.aws_sns_topic.deputy_reporting_slack.arn]
