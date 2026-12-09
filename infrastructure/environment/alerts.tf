@@ -32,7 +32,7 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_4xx_errors" {
   metric_name               = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].name
   namespace                 = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].namespace
   comparison_operator       = "GreaterThanOrEqualToThreshold"
-  datapoints_to_alarm       = 1
+  datapoints_to_alarm       = 40
   evaluation_periods        = 1
   period                    = 60
   threshold                 = local.threshold_alert_std
