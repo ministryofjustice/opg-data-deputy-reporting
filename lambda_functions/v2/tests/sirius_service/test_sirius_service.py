@@ -41,10 +41,10 @@ post_to_sirius
         (
             "https://frontend-feature5.dev.sirius.opg.digital/api/public",
             None,
-            "health-check/service-status",
+            "health-check/service",
             None,
             "https://frontend-feature5.dev.sirius.opg.digital/api/public/"
-            "health-check/service-status",
+            "health-check/service",
         ),
         (
             "https://frontend-feature5.dev.sirius.opg.digital/api/public",

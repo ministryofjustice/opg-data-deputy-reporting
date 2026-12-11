@@ -17,7 +17,7 @@ def endpoint_handler():
     sirius_api_url = sirius_service.build_sirius_url(
         base_url=f"{SIRIUS_BASE_URL}/api",
         version=None,
-        endpoint="health-check/service-status",
+        endpoint="health-check/service",
     )
 
     try:
