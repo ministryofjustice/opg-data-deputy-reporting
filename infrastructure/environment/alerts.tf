@@ -6,6 +6,23 @@ data "aws_sns_topic" "deputy_reporting_slack" {
   name = "deputy-reporting-slack-alerts"
 }
 
+data "aws_region" "current" {}
+
+# 4xx specific alarms - Blocked by WAF minus the total on API gateway gives indication of if good requests are getting 4xx errors
+resource "aws_cloudwatch_log_metric_filter" "api_gateway_waf_blocked" {
+  name           = "api-gateway-waf-blocked-deputy-reporting-${local.environment}"
+  log_group_name = "aws-waf-logs-integrations-${local.environment}-${data.aws_region.current.name}"
+
+  pattern = "{ ($.action = \"BLOCK\") && (($.httpRequest.host = \"${aws_api_gateway_rest_api.deputy_reporting.id}.execute-api.${data.aws_region.current.name}.amazonaws.com\") || ($.httpRequest.host = \"*deputy-reporting*\")) }"
+
+  metric_transformation {
+    name          = "DeputyReportingWafBlocked.${local.environment}"
+    namespace     = "Integrations/Error"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
 resource "aws_cloudwatch_log_metric_filter" "api_gateway_4xx_errors_specific_uris" {
   name           = "api-gateway-4xx-deputy-reporting-${local.environment}"
   log_group_name = "API-Gateway-Execution-Logs-deputy-reporting-${local.environment}-v2"
@@ -23,26 +40,61 @@ resource "aws_cloudwatch_log_metric_filter" "api_gateway_4xx_errors_specific_uri
 
 resource "aws_cloudwatch_metric_alarm" "rest_api_4xx_errors" {
   actions_enabled = true
+
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
     data.aws_sns_topic.deputy_reporting_slack.arn
   ]
-  alarm_name                = "deputy-reporting-${local.environment}-4xx-errors"
-  alarm_description         = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: 4xx"
-  metric_name               = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].name
-  namespace                 = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].namespace
-  comparison_operator       = "GreaterThanOrEqualToThreshold"
-  datapoints_to_alarm       = 4
-  evaluation_periods        = 8
-  period                    = 60
-  threshold                 = local.threshold_alert_4xx
-  statistic                 = "Sum"
+
+  alarm_name        = "deputy-reporting-${local.environment}-4xx-errors"
+  alarm_description = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: 4xx (excluding WAF blocked requests)"
+
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  datapoints_to_alarm = 4
+  evaluation_periods  = 8
+  threshold           = local.threshold_alert_4xx
+  treat_missing_data  = "notBreaching"
+
+  metric_query {
+    id          = "e1"
+    expression  = "MAX([m1 - m2, 0])"
+    label       = "4xx errors excluding WAF blocked requests"
+    return_data = true
+  }
+
+  metric_query {
+    id = "m1"
+
+    metric {
+      metric_name = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].name
+      namespace   = aws_cloudwatch_log_metric_filter.api_gateway_4xx_errors_specific_uris.metric_transformation[0].namespace
+      period      = 60
+      stat        = "Sum"
+    }
+
+    return_data = false
+  }
+
+  metric_query {
+    id = "m2"
+
+    metric {
+      metric_name = aws_cloudwatch_log_metric_filter.api_gateway_waf_blocked.metric_transformation[0].name
+      namespace   = aws_cloudwatch_log_metric_filter.api_gateway_waf_blocked.metric_transformation[0].namespace
+      period      = 60
+      stat        = "Sum"
+    }
+
+    return_data = false
+  }
+
   insufficient_data_actions = []
-  treat_missing_data        = "notBreaching"
   ok_actions                = [data.aws_sns_topic.rest_api.arn]
-  tags                      = local.default_tags
+
+  tags = local.default_tags
 }
 
+# 5xx Alarm
 resource "aws_cloudwatch_metric_alarm" "rest_api_5xx_errors" {
   actions_enabled = true
   alarm_actions = [
@@ -68,6 +120,7 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_5xx_errors" {
   treat_missing_data        = "notBreaching"
 }
 
+# High throughput alarm
 resource "aws_cloudwatch_metric_alarm" "rest_api_high_count" {
   actions_enabled = true
   alarm_actions = [
@@ -93,6 +146,7 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_high_count" {
   treat_missing_data        = "notBreaching"
 }
 
+# Error downloading S3 file metric and alarm
 resource "aws_cloudwatch_log_metric_filter" "s3_error" {
   name           = "deputy-reporting-s3-error.${local.environment}"
   pattern        = "Error downloading file from S3"
@@ -122,6 +176,7 @@ resource "aws_cloudwatch_metric_alarm" "s3_error" {
   tags                = local.default_tags
 }
 
+# Alarm for specifically errors on the reports endpoint
 resource "aws_cloudwatch_log_metric_filter" "api_gateway_report_errors" {
   name           = "deputy-reporting-gateway-report-errors.${local.environment}"
   pattern        = "{ ($.status = \"5*\") && ($.resourcePath = \"*/clients/*/reports\") }"
@@ -158,6 +213,7 @@ resource "aws_cloudwatch_metric_alarm" "api_gateway_report_errors" {
   treat_missing_data        = "notBreaching"
 }
 
+# Alarm for specifically errors on the supporting documents endpoint
 resource "aws_cloudwatch_log_metric_filter" "api_gateway_supporting_errors" {
   name           = "deputy-reporting-gateway-supporting-errors.${local.environment}"
   pattern        = "{ ($.status = \"5*\") && ($.resourcePath = \"*/clients/*/reports/*/supportingdocuments*\") }"
@@ -194,6 +250,7 @@ resource "aws_cloudwatch_metric_alarm" "api_gateway_supporting_errors" {
   treat_missing_data        = "notBreaching"
 }
 
+# Alarm for specifically errors on the checklists endpoint
 resource "aws_cloudwatch_log_metric_filter" "api_gateway_checklist_errors" {
   name           = "deputy-reporting-gateway-checklist-errors.${local.environment}"
   pattern        = "{ ($.status = \"5*\") && ($.resourcePath = \"*/clients/*/reports/*/checklists*\") }"
