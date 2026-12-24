@@ -5,7 +5,7 @@ RUN apk add --no-cache nodejs
 RUN ln -s /usr/bin/node /usr/local/bin/node
 
 # TODO Remove this once alpine upgrade available as it patches a vulnerability
-RUN apk update && apk add --upgrade "zlib==1.4-r0"
+RUN apk update && apk add --upgrade "zlib==1.4-r0" "busybox>=1.37.0-r34" "busybox-binsh>=1.37.0-r34" "ssl_client>=1.37.0-r34"
 
 RUN cd /usr/src/prism/; \
     npm install fast-uri@^3.1.1

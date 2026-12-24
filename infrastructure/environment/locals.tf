@@ -31,7 +31,7 @@ locals {
 
   threshold_alert_std   = terraform.workspace == "production" ? 1 : 100
   threshold_alert_4xx   = terraform.workspace == "production" ? 30 : 100
-  threshold_alert_count = terraform.workspace == "production" ? 150 : 500
+  threshold_alert_count = terraform.workspace == "production" ? 300 : 500
 
   target_environment = local.account.target_environment
   //Modify here for new version

@@ -128,7 +128,7 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_5xx_errors" {
 
 # High throughput alarm
 resource "aws_cloudwatch_metric_alarm" "rest_api_high_count" {
-  actions_enabled = true
+  actions_enabled = terraform.workspace == "production"
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
     data.aws_sns_topic.deputy_reporting_slack.arn,
@@ -137,11 +137,11 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_high_count" {
   alarm_name          = "deputy-reporting-${local.environment}-rest-api-high-count"
   alarm_description   = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: Abnormally high throughput"
   comparison_operator = "GreaterThanThreshold"
-  datapoints_to_alarm = 1
+  datapoints_to_alarm = 3
   dimensions = {
     ApiName = "deputy-reporting-${terraform.workspace}"
   }
-  evaluation_periods        = 1
+  evaluation_periods        = 5
   insufficient_data_actions = []
   metric_name               = "Count"
   namespace                 = "AWS/ApiGateway"
