@@ -2,6 +2,10 @@ data "aws_sns_topic" "rest_api" {
   name = "rest-api"
 }
 
+data "aws_sns_topic" "extended_support_alarms" {
+  name = "extended-support-sns-topic"
+}
+
 data "aws_sns_topic" "deputy_reporting_slack" {
   name = "deputy-reporting-slack-alerts"
 }
@@ -43,7 +47,8 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_4xx_errors" {
 
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
-    data.aws_sns_topic.deputy_reporting_slack.arn
+    data.aws_sns_topic.deputy_reporting_slack.arn,
+    data.aws_sns_topic.extended_support_alarms.arn
   ]
 
   alarm_name        = "deputy-reporting-${local.environment}-4xx-errors"
@@ -99,7 +104,8 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_5xx_errors" {
   actions_enabled = true
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
-    data.aws_sns_topic.deputy_reporting_slack.arn
+    data.aws_sns_topic.deputy_reporting_slack.arn,
+    data.aws_sns_topic.extended_support_alarms.arn
   ]
   alarm_name          = "deputy-reporting-${local.environment}-rest-api-5xx-errors"
   alarm_description   = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: 5xx"
@@ -125,7 +131,8 @@ resource "aws_cloudwatch_metric_alarm" "rest_api_high_count" {
   actions_enabled = terraform.workspace == "production"
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
-    data.aws_sns_topic.deputy_reporting_slack.arn
+    data.aws_sns_topic.deputy_reporting_slack.arn,
+    data.aws_sns_topic.extended_support_alarms.arn
   ]
   alarm_name          = "deputy-reporting-${local.environment}-rest-api-high-count"
   alarm_description   = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: Abnormally high throughput"
@@ -172,7 +179,7 @@ resource "aws_cloudwatch_metric_alarm" "s3_error" {
   threshold           = local.threshold_alert_std
   period              = 60
   namespace           = aws_cloudwatch_log_metric_filter.s3_error.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.deputy_reporting_slack.arn]
+  alarm_actions       = [data.aws_sns_topic.deputy_reporting_slack.arn, data.aws_sns_topic.extended_support_alarms.arn]
   tags                = local.default_tags
 }
 
@@ -195,7 +202,8 @@ resource "aws_cloudwatch_metric_alarm" "api_gateway_report_errors" {
   actions_enabled = true
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
-    data.aws_sns_topic.deputy_reporting_slack.arn
+    data.aws_sns_topic.deputy_reporting_slack.arn,
+    data.aws_sns_topic.extended_support_alarms.arn
   ]
   alarm_name                = "deputy-reporting-${local.environment}-report-5xx-errors"
   alarm_description         = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: 5xx on Report Submission"
@@ -232,7 +240,8 @@ resource "aws_cloudwatch_metric_alarm" "api_gateway_supporting_errors" {
   actions_enabled = true
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
-    data.aws_sns_topic.deputy_reporting_slack.arn
+    data.aws_sns_topic.deputy_reporting_slack.arn,
+    data.aws_sns_topic.extended_support_alarms.arn
   ]
   alarm_name                = "deputy-reporting-${local.environment}-supporting-5xx-errors"
   alarm_description         = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: 5xx on Supporting Doc Submission"
@@ -269,7 +278,8 @@ resource "aws_cloudwatch_metric_alarm" "api_gateway_checklist_errors" {
   actions_enabled = true
   alarm_actions = [
     data.aws_sns_topic.rest_api.arn,
-    data.aws_sns_topic.deputy_reporting_slack.arn
+    data.aws_sns_topic.deputy_reporting_slack.arn,
+    data.aws_sns_topic.extended_support_alarms.arn
   ]
   alarm_name                = "deputy-reporting-${local.environment}-checklist-5xx-errors"
   alarm_description         = "SERVICE: ${local.service}`\n`ENVIRONMENT: ${terraform.workspace}`\n`ERROR: 5xx on Checklist Submission"
